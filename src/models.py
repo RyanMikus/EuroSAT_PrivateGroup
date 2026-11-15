@@ -51,6 +51,38 @@ def build_efficientnet_b0(bands: list[str], num_classes: int = 10, pretrained: b
     return net
 
 
+class Upscaled(nn.Module):
+    """Upsample the input before the network: 64x64 -> (64*factor)^2, closer to the image scale the
+    ImageNet weights were trained on. No parameters."""
+
+    def __init__(self, net: nn.Module, factor: int):
+        super().__init__()
+        self.net, self.factor = net, factor
+
+    def forward(self, x):
+        x = nn.functional.interpolate(x, scale_factor=self.factor, mode="bilinear", align_corners=False)
+        return self.net(x)
+
+
+def build_efficientnet_b2(bands: list[str], num_classes: int = 10, pretrained: bool = True,
+                          dropout: float = 0.3, upscale: int = 1) -> nn.Module:
+    """EfficientNet-B2 (about 7.7M parameters with 10 classes) for multispectral input. Medium track.
+    ``upscale`` > 1 enlarges the 64x64 input first (E20)."""
+    weights = models.EfficientNet_B2_Weights.IMAGENET1K_V1 if pretrained else None
+    net = models.efficientnet_b2(weights=weights)
+    net.features[0][0] = _adapt_first_conv(net.features[0][0], bands, pretrained)
+    net.classifier = nn.Sequential(
+        nn.Dropout(dropout), nn.Linear(net.classifier[1].in_features, num_classes)
+    )
+    return Upscaled(net, upscale) if upscale > 1 else net
+
+
+def build_efficientnet_b0_upscaled(bands: list[str], num_classes: int = 10, pretrained: bool = True,
+                                   upscale: int = 2) -> nn.Module:
+    """EfficientNet-B0 on upscaled input (E20b): isolates the effect of the resolution."""
+    return Upscaled(build_efficientnet_b0(bands, num_classes, pretrained), upscale)
+
+
 class ShapeFocusedNet(nn.Module):
     """CNN that sees each image standardised by its own statistics, plus a small side branch.
 
@@ -180,6 +212,8 @@ class TwoBranchNet(nn.Module):
 MODEL_BUILDERS = {
     "efficientnet_b0": build_efficientnet_b0,
     "efficientnet_b0_shape": build_efficientnet_b0_shape,
+    "efficientnet_b2": build_efficientnet_b2,
+    "efficientnet_b0_upscaled": build_efficientnet_b0_upscaled,
     "mobilenet_v3_small": build_mobilenet_v3_small,
     "two_branch_effb0_mnv3s": TwoBranchNet,
 }
