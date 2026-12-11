@@ -1,0 +1,65 @@
+{
+  "run_name": "2026-12-11_1315_soup_e24b_e09a_e12a_e16a_effb0",
+  "description": "model soup of E09a, E12a, E16a (weights averaged), BatchNorm re-measured on EuroSAT training images, no AdaBN",
+  "notebook": "E24_model_soup",
+  "variant": "E24b",
+  "model": "efficientnet_b0",
+  "bands": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B07",
+    "B08",
+    "B8A",
+    "B09",
+    "B11",
+    "B12"
+  ],
+  "corrections": [
+    "hist_split"
+  ],
+  "split": "split_seed42",
+  "normalizer": {
+    "mean": [
+      399.30138516865077,
+      429.58376255580356,
+      696.0367761036706,
+      641.1501607969577,
+      1075.5151294462012,
+      2135.7870218202297,
+      2483.625497685185,
+      2590.3312687045304,
+      2678.736670025215,
+      2667.627427713707,
+      1733.5801979089163,
+      1107.9177180472884
+    ],
+    "std": [
+      310.294026062018,
+      410.6490738955183,
+      483.34325170375763,
+      613.2035248814387,
+      614.1340600527732,
+      1032.349329594499,
+      1257.0842126911364,
+      1345.975399864655,
+      1339.6267537041576,
+      1271.9438188276938,
+      993.9409196015586,
+      814.5064659868262
+    ]
+  },
+  "seed": 42,
+  "n_params": 4022950,
+  "device": "Apple GPU (MPS)",
+  "method": "model soup (uniform average) + BatchNorm re-measured on 8,000 EuroSAT training images",
+  "n_bn_images": 8000,
+  "members": [
+    "runs/2026-10-15_1829_pl_r3_view_agree_contrast_aug_hist_split_effb0",
+    "runs/2026-10-25_0052_pl_r4_view_agree_contrast_aug_hist_split_effb0",
+    "runs/2026-10-28_1147_pl_r5_ensemble_view_agree_contrast_aug_hist_split_effb0"
+  ]
+}
