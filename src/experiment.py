@@ -241,12 +241,12 @@ class RunResult:
     variant: str
     description: str
     run_dir: Path
-    ada_dir: Path
+    ada_dir: Path | None     # None for runs without AdaBN (finish_run(adabn=False))
     history: pd.DataFrame
     val_acc: float
     test_acc: float
     kg_prob: np.ndarray      # (N, 10), TTA, without AdaBN
-    views_ada: np.ndarray    # (8, N, 10), with AdaBN balanced
+    views_ada: np.ndarray    # (8, N, 10), with AdaBN balanced (without, if ada_dir is None)
 
     @property
     def prob_ada(self) -> np.ndarray:
@@ -263,7 +263,7 @@ def load_saved_model(run: str, device):
 
 def finish_run(model, normalizer, history: pd.DataFrame, best_state, data: ExperimentData, *, variant: str,
                config: dict, load_run: str | None, device, seed: int, te_extra=None, kg_extra=None,
-               param_limit: int | None = None) -> RunResult:
+               param_limit: int | None = None, adabn: bool = True) -> RunResult:
     """The steps every experiment does after training, in one call.
 
     1. internal test accuracy (EuroSAT), 2. Kaggle predictions with TTA, 3. save the run folder
@@ -271,6 +271,11 @@ def finish_run(model, normalizer, history: pd.DataFrame, best_state, data: Exper
     with ``load_run``, otherwise adapt and save a second run folder ``adabn_balanced_<run name>``),
     5. submission files for both. ``config`` needs at least run_name, description, notebook and
     model; it is completed here (parameters, device, normaliser) and written to config.json.
+
+    ``adabn=False`` skips steps 4-5 for runs without an AdaBN version (E26, E29, E31: models whose
+    training already includes Kaggle images and that lose accuracy with AdaBN). The result then has
+    ``ada_dir=None`` and ``views_ada`` holds the 8 views of the plain model, so ``compare_variants``
+    and the plots work the same way.
     """
     from dataclasses import asdict
     from src.utils import count_parameters, describe_device
@@ -297,6 +302,13 @@ def finish_run(model, normalizer, history: pd.DataFrame, best_state, data: Exper
                    "kaggle_public_score": None}
         save_run(run_dir, best_state, config, history, metrics)
     write_submission(kg_prob, data.test_ids, run_dir / "submission.csv")
+
+    if not adabn:
+        views = predict_views(model, data.kg_images, normalizer, extra=kg_extra)
+        print(f"{variant}: internal test {test_acc:.2%} · Kaggle confidence {kg_prob.max(1).mean():.1%} (no AdaBN) "
+              f"· {n_params:,} parameters")
+        print(f"  run folder: {run_dir.relative_to(PROJECT_ROOT)}")
+        return RunResult(variant, config["description"], run_dir, None, history, val_acc, test_acc, kg_prob, views)
 
     if load_run:
         ada_dir = find_run(f"adabn_balanced_{run_name}")
@@ -345,7 +357,7 @@ def compare_variants(results: dict[str, RunResult], reference: np.ndarray | None
                "view agreement (%)": view_agreement(r.views_ada) * 100}
         if reference is not None:
             row[f"same class as {reference_name} (%)"] = (r.prob_ada.argmax(1) == reference.argmax(1)).mean() * 100
-        row["Kaggle public (%)"] = kaggle_score(r.ada_dir)
+        row["Kaggle public (%)"] = kaggle_score(r.ada_dir if r.ada_dir is not None else r.run_dir)
         rows[name] = row
     return pd.DataFrame(rows).T
 
