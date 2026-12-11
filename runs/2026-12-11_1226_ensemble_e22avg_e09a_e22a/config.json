@@ -1,0 +1,12 @@
+{
+  "run_name": "2026-12-11_1226_ensemble_e22avg_e09a_e22a",
+  "notebook": "E22_ssl4eo_resnet",
+  "variant": "E09a+E22a",
+  "method": "ensemble (mean of TTA probabilities)",
+  "description": "average of E09a and E22a (diagnostic: 10,512,176 parameters, over the 10M medium-track limit)",
+  "members": [
+    "runs/2026-10-15_1829_pl_r3_view_agree_contrast_aug_hist_split_effb0",
+    "runs/2026-12-11_0327_pl_r3_view_agree_contrast_aug_hist_split_r18ssl4eo"
+  ],
+  "n_params_total": 10512176
+}

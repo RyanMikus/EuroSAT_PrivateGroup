@@ -1,0 +1,121 @@
+{
+  "run_name": "2026-12-11_0328_adabn_balanced_pl_r3_view_agree_contrast_aug_hist_split_r18ssl4eo",
+  "description": "E09a recipe with the SSL4EO-S12 MoCo ResNet-18 (Sentinel-2 pretrained, layer4[0] only, no stem maxpool) instead of ImageNet EfficientNet-B0 + AdaBN balanced",
+  "notebook": "E22_ssl4eo_resnet",
+  "variant": "E22a",
+  "model": "resnet18_ssl4eo",
+  "model_kwargs": {
+    "layer4_blocks": 1,
+    "maxpool": false
+  },
+  "pretrained_weights": {
+    "torchgeo_name": "ResNet18_Weights.SENTINEL2_ALL_MOCO",
+    "hf_repo": "torchgeo/resnet18_sentinel2_all_moco",
+    "file": "resnet18_sentinel2_all_moco-59bfdff9.pth",
+    "revision": "5b8cddc9a14f3844350b7f40b85bcd32aed75918",
+    "pretrained_bands": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B8A",
+      "B09",
+      "B10",
+      "B11",
+      "B12"
+    ],
+    "conv1": "12-channel conv1, filters copied by band name into our order, B10 dropped, x 13/12"
+  },
+  "bands": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B07",
+    "B08",
+    "B8A",
+    "B09",
+    "B11",
+    "B12"
+  ],
+  "corrections": [
+    "hist_split"
+  ],
+  "train": {
+    "epochs": 20,
+    "batch_size": 128,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "label_smoothing": 0.1,
+    "patience": 5,
+    "augment": true,
+    "photometric": {
+      "contrast": [
+        0.9,
+        1.5
+      ],
+      "band_contrast": [
+        0.9,
+        1.15
+      ],
+      "brightness": [
+        0.93,
+        1.07
+      ],
+      "p": 0.8
+    },
+    "extra": {}
+  },
+  "split": "split_seed42",
+  "pseudo_labels": {
+    "teacher": "adabn_balanced_pseudo_label_r2_x2_contrast_aug_hist_split_effb0",
+    "selection": "view_agree",
+    "caps": {
+      "SeaLake": 400
+    },
+    "repeat": 2,
+    "n_images": 2948
+  },
+  "n_params": 6489226,
+  "device": "Apple GPU (MPS)",
+  "normalizer": {
+    "mean": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "std": [
+      10000.0,
+      10000.0,
+      10000.0,
+      10000.0,
+      10000.0,
+      10000.0,
+      10000.0,
+      10000.0,
+      10000.0,
+      10000.0,
+      10000.0,
+      10000.0
+    ]
+  },
+  "seed": 42,
+  "base_run": "runs/2026-12-11_0327_pl_r3_view_agree_contrast_aug_hist_split_r18ssl4eo",
+  "method": "adabn_balanced",
+  "n_bn_images": 3574
+}

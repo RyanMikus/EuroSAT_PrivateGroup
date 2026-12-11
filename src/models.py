@@ -158,6 +158,60 @@ def build_mobilenet_v3_small(bands: list[str], num_classes: int = 10, pretrained
     return net
 
 
+# SSL4EO-S12 (Wang et al., 2022): ResNet-18 pretrained with MoCo on 13-band Sentinel-2 L1C images, as published by
+# TorchGeo (ResNet18_Weights.SENTINEL2_ALL_MOCO). Parts of this code were generated with an LLM (Claude) and
+# reviewed by the team.
+SSL4EO_HF_REPO = "torchgeo/resnet18_sentinel2_all_moco"
+SSL4EO_HF_FILE = "resnet18_sentinel2_all_moco-59bfdff9.pth"
+SSL4EO_HF_REVISION = "5b8cddc9a14f3844350b7f40b85bcd32aed75918"   # the commit TorchGeo pins
+# band order of the pretrained first layer (TorchGeo's Sentinel-2 TOA order, in our band names)
+SSL4EO_BANDS = ["B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B8A", "B09", "B10", "B11", "B12"]
+SSL4EO_SCALE = 10000.0   # pretraining input: raw values / 10000 (no per-band standardisation)
+
+
+def build_resnet18_ssl4eo(bands: list[str], num_classes: int = 10, pretrained: bool = True,
+                          layer4_blocks: int = 1, maxpool: bool = True) -> nn.Module:
+    """ResNet-18 with Sentinel-2 SSL4EO-S12 MoCo weights (timm layout), for multispectral input. Medium track.
+
+    - First layer: one input channel per band; with ``pretrained`` the pretrained filter of the same band is
+      copied (by band name, so the band order does not matter), bands the weights do not have (B10 for our
+      12 bands) are dropped, and all filters are rescaled by 13 / len(bands).
+    - ``layer4_blocks``: residual blocks kept in the last stage (2 = full ResNet-18, 11.2M parameters, over
+      the medium limit; 1 = 6.49M; 0 = no last stage, 2.78M).
+    - ``maxpool=False`` removes the stem max-pool, so a 64x64 image keeps a 4x4 map before pooling (2x2 with it).
+    - Head: global average pooling and one linear layer.
+
+    Inputs must be scaled like the pretraining data: ``Normalizer(mean=[0]*n, std=[SSL4EO_SCALE]*n)``.
+    Weights are downloaded once from the Hugging Face Hub (pinned revision) into its cache; with
+    ``pretrained=False`` (``load_run``) nothing is downloaded. Needs the packages ``timm`` and ``huggingface_hub``.
+    """
+    import timm
+
+    net = timm.create_model("resnet18", pretrained=False, in_chans=len(SSL4EO_BANDS), num_classes=0)
+    if pretrained:
+        from huggingface_hub import hf_hub_download
+        path = hf_hub_download(SSL4EO_HF_REPO, SSL4EO_HF_FILE, revision=SSL4EO_HF_REVISION)
+        net.load_state_dict(torch.load(path, map_location="cpu", weights_only=True), strict=True)
+    old = net.conv1
+    conv = nn.Conv2d(len(bands), old.out_channels, kernel_size=old.kernel_size, stride=old.stride,
+                     padding=old.padding, bias=False)
+    if pretrained:
+        with torch.no_grad():
+            for i, band in enumerate(bands):
+                conv.weight[:, i] = old.weight[:, SSL4EO_BANDS.index(band)]
+            conv.weight.mul_(len(SSL4EO_BANDS) / len(bands))
+    net.conv1 = conv
+    if layer4_blocks == 0:
+        net.layer4, dim = nn.Identity(), 256
+    else:
+        net.layer4, dim = nn.Sequential(*list(net.layer4)[:layer4_blocks]), 512
+    if not maxpool:
+        net.maxpool = nn.Identity()
+    net.num_features = dim
+    net.fc = nn.Linear(dim, num_classes)   # timm forward_head: global pool -> fc
+    return net
+
+
 class TwoBranchNet(nn.Module):
     """One network with two feature branches: EfficientNet-B0 and MobileNetV3-Small.
 
@@ -216,6 +270,7 @@ MODEL_BUILDERS = {
     "efficientnet_b0_upscaled": build_efficientnet_b0_upscaled,
     "mobilenet_v3_small": build_mobilenet_v3_small,
     "two_branch_effb0_mnv3s": TwoBranchNet,
+    "resnet18_ssl4eo": build_resnet18_ssl4eo,
 }
 
 

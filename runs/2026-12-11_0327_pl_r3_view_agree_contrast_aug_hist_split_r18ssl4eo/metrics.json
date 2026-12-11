@@ -1,0 +1,19 @@
+{
+  "val_acc": 0.9851851851851852,
+  "internal_test_acc": 0.9851851851851852,
+  "best_epoch": 20,
+  "kaggle_mean_confidence": 0.8563916683197021,
+  "kaggle_predicted_mix_pct": {
+    "AnnualCrop": 9.62,
+    "Forest": 10.73,
+    "HerbaceousVegetation": 10.3,
+    "Highway": 8.39,
+    "Industrial": 6.07,
+    "Pasture": 6.55,
+    "PermanentCrop": 8.86,
+    "Residential": 9.43,
+    "River": 6.0,
+    "SeaLake": 24.05
+  },
+  "kaggle_public_score": 0.71782
+}
