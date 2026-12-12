@@ -1,0 +1,13 @@
+{
+  "run_name": "2026-12-11_2140_ensemble_e27d_e09a_e26b_e29c",
+  "notebook": "E27_final_averages",
+  "variant": "E27D",
+  "method": "ensemble (mean of TTA probabilities)",
+  "description": "average of E09a, E26b, E29c",
+  "members": [
+    "runs/2026-10-15_1829_pl_r3_view_agree_contrast_aug_hist_split_effb0",
+    "runs/2026-12-11_1348_distill_e09a_t4_contrast_aug_hist_split_mnv3s",
+    "runs/2026-12-11_1903_distill_e15d_t4_contrast_aug_hist_split_mnv3s"
+  ],
+  "n_params_total": 5891098
+}
