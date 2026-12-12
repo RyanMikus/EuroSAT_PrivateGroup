@@ -56,10 +56,12 @@ class Upscaled(nn.Module):
     ImageNet weights were trained on. No parameters."""
 
     def __init__(self, net: nn.Module, factor: int):
+        """Wrap ``net``; inputs are upscaled by ``factor``."""
         super().__init__()
         self.net, self.factor = net, factor
 
     def forward(self, x):
+        """Upscale bilinearly by ``factor``, then run the network."""
         x = nn.functional.interpolate(x, scale_factor=self.factor, mode="bilinear", align_corners=False)
         return self.net(x)
 
@@ -100,6 +102,8 @@ class ShapeFocusedNet(nn.Module):
 
     def __init__(self, features: nn.Module, n_features: int, n_bands: int, num_classes: int = 10,
                  dropout: float = 0.2, stats_dropout: float = 0.3, n_topo: int = 0, min_std: float = 0.05):
+        """Feature extractor on per-image standardised bands, MLP on band means and log-stds, optional topological-
+        feature MLP, linear classifier."""
         super().__init__()
         self.features, self.pool = features, nn.AdaptiveAvgPool2d(1)
         self.stats_dropout, self.min_std, self.n_topo = stats_dropout, min_std, n_topo
@@ -119,6 +123,8 @@ class ShapeFocusedNet(nn.Module):
         self.topo_std.copy_(train_features.float().std(0).clamp_min(1e-6))
 
     def forward(self, x, extra=None):
+        """Logits from the standardised image's features, the band statistics (dropped at random in training) and, if
+        used, the topological features."""
         mean = x.mean(dim=(2, 3), keepdim=True)
         std = x.std(dim=(2, 3), keepdim=True)
         shape = (x - mean) / std.clamp_min(self.min_std)
@@ -225,6 +231,8 @@ class TwoBranchNet(nn.Module):
     """
 
     def __init__(self, bands: list[str], num_classes: int = 10, pretrained: bool = True, dropout: float = 0.2):
+        """EfficientNet-B0 and MobileNetV3-Small branches behind one shared stem convolution (initialised from both
+        stems), one classifier."""
         super().__init__()
         big = build_efficientnet_b0(bands, num_classes, pretrained)
         small = build_mobilenet_v3_small(bands, num_classes, pretrained)
@@ -245,6 +253,7 @@ class TwoBranchNet(nn.Module):
         )
 
     def forward(self, x):
+        """Shared stem, each branch on its share of the channels, pooled features concatenated, classifier."""
         x = self.stem(x)
         a = self.big(self.big_norm(x[:, :self.n_big]))
         b = self.small(self.small_norm(x[:, self.n_big:]))
@@ -278,10 +287,12 @@ class WithInputLayer(nn.Module):
     """A fixed preprocessing layer (e.g. LowFreqEqualizer) in front of a network."""
 
     def __init__(self, pre: nn.Module, net: nn.Module):
+        """Store the preprocessing layer and the network."""
         super().__init__()
         self.pre, self.net = pre, net
 
     def forward(self, x):
+        """Network applied to the preprocessed input."""
         return self.net(self.pre(x))
 
 

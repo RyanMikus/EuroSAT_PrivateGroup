@@ -75,6 +75,8 @@ class SpectralMatcher:
 
     @classmethod
     def fit(cls, source: np.ndarray, target: np.ndarray, max_factor: float = 2.0) -> "SpectralMatcher":
+        """Radial amplitude ratio target / source, for land and water separately, clipped to [1/max_factor,
+        max_factor]."""
         ls, lt = land_mask(source), land_mask(target)
         land = radial_amplitude(target[lt]) / radial_amplitude(source[ls])
         water = radial_amplitude(target[~lt]) / radial_amplitude(source[~ls])
@@ -91,6 +93,7 @@ class SpectralMatcher:
         return gain.astype(np.float32)
 
     def __call__(self, images: np.ndarray, chunk: int = 1024) -> np.ndarray:
+        """Images with their Fourier amplitudes scaled by the land or water gain, as uint16."""
         images = np.asarray(images)
         is_land = land_mask(images)
         gains = {True: self._gain(self.land_ratio, images.shape[-1]),
@@ -104,10 +107,12 @@ class SpectralMatcher:
         return out
 
     def save(self, path: Path) -> None:
+        """Write the matcher as JSON."""
         Path(path).write_text(json.dumps(asdict(self)))
 
     @classmethod
     def load(cls, path: Path) -> "SpectralMatcher":
+        """Read a matcher written by ``save``."""
         return cls(**json.loads(Path(path).read_text()))
 
 
@@ -137,6 +142,7 @@ class LowFreqEqualizer(nn.Module):
     """
 
     def __init__(self, template: list[float], radius: float = 0.05, max_factor: float = 3.0, size: int = SIZE):
+        """Store the template energy per band and the low-frequency mask of the given radius."""
         super().__init__()
         self.radius = radius
         self.max_factor = max_factor
@@ -144,6 +150,8 @@ class LowFreqEqualizer(nn.Module):
         self.register_buffer("mask", torch.from_numpy(low_freq_mask(size, radius)))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Scale each band's low frequencies so their energy matches the template (factor clamped to [1/max_factor,
+        max_factor])."""
         f = torch.fft.fft2(x)
         energy = torch.sqrt((f.abs()[..., self.mask] ** 2).mean(dim=-1) + 1e-8)  # (N, C)
         scale = (self.template.view(1, -1) / energy).clamp(1 / self.max_factor, self.max_factor)
@@ -151,6 +159,7 @@ class LowFreqEqualizer(nn.Module):
         return torch.fft.ifft2(f * gain).real
 
     def config(self) -> dict:
+        """Settings, for config.json."""
         return {"template": self.template.flatten().tolist(), "radius": self.radius, "max_factor": self.max_factor}
 
 
@@ -180,6 +189,7 @@ class FourierDomainAugment:
 
     def __init__(self, target_images: torch.Tensor, nir_index: int, radius: float = 0.05,
                  p: float = 0.5, max_blend: float = 1.0, water_nir_threshold: float = 500):
+        """Store the target images, split into land and water by mean NIR, and the low-frequency mask."""
         self.target = target_images
         self.nir_index = nir_index
         self.radius, self.p, self.max_blend = radius, p, max_blend
@@ -190,9 +200,12 @@ class FourierDomainAugment:
         self.mask = torch.from_numpy(low_freq_mask(target_images.shape[-1], radius)).to(target_images.device)
 
     def config(self) -> dict:
+        """Settings, for config.json."""
         return {"method": "fda", "radius": self.radius, "p": self.p, "max_blend": self.max_blend}
 
     def __call__(self, x: torch.Tensor) -> torch.Tensor:
+        """With probability p, blend each image's low-frequency amplitude with a random target image of the same type
+        (land or water); phase kept."""
         n, dev = x.shape[0], x.device
         is_land = x[:, self.nir_index].mean(dim=(1, 2)) >= self.threshold
         pick_land = self.land_idx[torch.randint(len(self.land_idx), (n,), device=dev)]

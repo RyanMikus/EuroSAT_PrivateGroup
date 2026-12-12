@@ -56,6 +56,7 @@ class Normalizer:
         return cls(mean=mean.tolist(), std=std.tolist())
 
     def __call__(self, x: torch.Tensor) -> torch.Tensor:
+        """Standardise each band with the stored mean and std (float32)."""
         mean = torch.tensor(self.mean, device=x.device).view(1, -1, 1, 1)
         std = torch.tensor(self.std, device=x.device).view(1, -1, 1, 1)
         return (x.float() - mean) / std
@@ -95,6 +96,8 @@ class PhotometricAugment:
     p: float = 0.8
 
     def __call__(self, x: torch.Tensor) -> torch.Tensor:
+        """Random contrast (global and per band) around each band's mean and per-band brightness, for a share p of the
+        images."""
         n, c = x.shape[:2]
         dev = x.device
         u = lambda lo_hi, *shape: lo_hi[0] + (lo_hi[1] - lo_hi[0]) * torch.rand(*shape, device=dev)
@@ -221,6 +224,8 @@ def adapt_batchnorm(model, images, normalizer, batch_size=256, extra=None):
 
 @dataclass
 class TrainConfig:
+    """Settings for ``fit``: epochs, batch size, learning rate, weight decay, label smoothing, early stopping,
+    augmentation."""
     epochs: int = 20
     batch_size: int = 128
     lr: float = 1e-3
@@ -269,6 +274,7 @@ def fit(model, train_images, train_labels, val_images, val_labels, normalizer,
 
         @torch.no_grad()
         def after_step(m):
+            """Update the EMA weights after an optimiser step; BatchNorm statistics and non-float buffers are copied."""
             for k, v in m.state_dict().items():
                 if v.dtype.is_floating_point and not k.endswith(("running_mean", "running_var")):
                     ema[k].mul_(ema_decay).add_(v.detach(), alpha=1 - ema_decay)

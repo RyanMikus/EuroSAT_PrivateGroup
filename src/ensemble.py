@@ -42,11 +42,6 @@ def ensemble_views(views: list[np.ndarray]) -> np.ndarray:
     return np.mean(views, axis=0)
 
 
-def ensemble_probabilities(runs: list[str], images: torch.Tensor, device) -> np.ndarray:
-    """Equal-weight ensemble probabilities (N, 10) of saved runs, the E15 rule."""
-    return ensemble_views(list(member_views(runs, images, device).values())).mean(0)
-
-
 def ensemble_members(ensemble_run: str | Path) -> list[str]:
     """Member run folders recorded in an ensemble folder's config.json."""
     import json

@@ -175,6 +175,7 @@ def bn_input_shift(model: nn.Module, normalizer, images: torch.Tensor, batch_siz
     acc, hooks = {}, []
     for n, bn in bn_named(model):
         def hook(mod, inp, n=n):
+            """Forward pre-hook: add the input's per-channel sum, sum of squares and pixel count for layer ``n``."""
             x = inp[0].float()
             a = acc.setdefault(n, [0, 0, 0])
             a[0] += x.sum((0, 2, 3)).cpu().double()

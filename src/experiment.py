@@ -63,6 +63,7 @@ class ExperimentData:
     kg_images: torch.Tensor
 
     def summary(self) -> str:
+        """One line with the number of images per split."""
         return (f"train {len(self.X_tr):,}  val {len(self.X_va):,}  internal test {len(self.X_te):,}  "
                 f"Kaggle test {len(self.X_kg):,}")
 
@@ -89,6 +90,7 @@ def load_experiment_data(bands: list[str], corrections: list[str], device: torch
     steps = [load_correction(name) for name in corrections]
 
     def subset(name):
+        """Images (after the corrections, in the chosen bands) and label ids of one split."""
         rows = np.flatnonzero((split["split"].values == name) & usable)
         x = np.asarray(X_all[rows])
         for step in steps:
@@ -114,6 +116,7 @@ def load_experiment_data(bands: list[str], corrections: list[str], device: torch
 def kaggle_monitor(data: ExperimentData, normalizer, va_extra=None, kg_extra=None):
     """Per-epoch measurements on the unlabelled Kaggle images (see src.training.fit)."""
     def monitor(model):
+        """Mean validation and Kaggle confidence and the Kaggle predicted class shares of ``model``."""
         val_p = predict_proba(model, data.va_images, normalizer, extra=va_extra)
         kg_p = predict_proba(model, data.kg_images, normalizer, extra=kg_extra)
         return {
@@ -193,6 +196,7 @@ def plot_training_curves(history: pd.DataFrame) -> None:
 
 
 def plot_confusion_matrix(y_true: np.ndarray, y_pred: np.ndarray, title: str) -> None:
+    """Confusion matrix with counts, shaded by the share of each true class."""
     cm = confusion_matrix(y_true, y_pred)
     share = cm / cm.sum(axis=1, keepdims=True)
     blues = LinearSegmentedColormap.from_list("blues", ["#ffffff", "#86b6ef", "#2a78d6", "#104281"])
@@ -250,6 +254,7 @@ class RunResult:
 
     @property
     def prob_ada(self) -> np.ndarray:
+        """Probabilities averaged over the 8 views (with AdaBN, if it was applied)."""
         return self.views_ada.mean(0)
 
 

@@ -92,6 +92,8 @@ def search_cells(bounds: pd.DataFrame, dates: str, max_cloud: float, workers: in
     cells = sorted(set(zip(cx, cy)))
 
     def one(cell):
+        """Search the catalogue for one cell, with retries: (cell, scenes growing season first then by cloud cover,
+        error)."""
         x, y = cell
         bbox = [x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL]
         error = None
@@ -147,6 +149,8 @@ def read_patches(item, rows: pd.DataFrame, min_clear: float = 0.99) -> dict:
     offset = 1000 if item.properties.get("s2:processing_baseline", "00.00") >= "04.00" else 0
 
     def window(src, row):
+        """Raster window of the patch ``row`` in the scene file ``src``, reprojecting the patch bounds if the CRS
+        differs."""
         b = (row.left, row.bottom, row.right, row.top)
         if int(row.epsg) != epsg:
             b = transform_bounds(f"EPSG:{int(row.epsg)}", src.crs, *b)
@@ -175,6 +179,8 @@ def read_patches(item, rows: pd.DataFrame, min_clear: float = 0.99) -> dict:
 
 
 def main() -> None:
+    """Command line: find Level-2A scenes for the patches without an image yet and read them into the cache (resumable
+    through the status file)."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dates", default="2017-04-01/2018-10-31", help="scene date range (STAC datetime)")
     parser.add_argument("--max-cloud", type=float, default=20, help="maximum scene cloud cover (%%)")
@@ -257,6 +263,7 @@ def main() -> None:
               f" ({no_cands:,} patches without any scene)")
 
         def work(item_id):
+            """Read this scene's patches; a network error counts as one failed try for each of them."""
             try:
                 return item_id, read_patches(item_obj[item_id], bounds.loc[by_item[item_id]], args.min_clear)
             except Exception as e:  # network error: counts as one failed try for these patches

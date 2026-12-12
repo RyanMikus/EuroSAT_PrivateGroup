@@ -60,6 +60,7 @@ class HistogramMatcher:
         return cls(source_q.tolist(), target_q.tolist(), name)
 
     def apply_band(self, x: np.ndarray, b: int) -> np.ndarray:
+        """Map the values of band ``b`` through the quantile mapping, extended linearly beyond the outer quantiles."""
         sq, tq = np.asarray(self.source_q[b]), np.asarray(self.target_q[b])
         y = np.interp(x, sq, tq)
         slope = (tq[-1] - tq[0]) / max(sq[-1] - sq[0], 1e-6)
@@ -83,6 +84,7 @@ class HistogramMatcher:
         return HistogramMatcher(tq.tolist(), self.source_q, self.name + "_inverse")
 
     def save(self, path: Path) -> None:
+        """Write the matcher as JSON."""
         Path(path).write_text(json.dumps({"type": "histogram", **asdict(self)}))
 
 
@@ -99,6 +101,7 @@ class LinearPercentileMatcher:
 
     @classmethod
     def fit(cls, source: np.ndarray, target: np.ndarray, name: str = "linear_p2_p98"):
+        """Per band, the linear map that sends the source's 2nd and 98th percentiles to the target's."""
         src, tgt = sample_pixels(source), sample_pixels(target)
         s2, s98 = np.percentile(src, [2, 98], axis=1)
         t2, t98 = np.percentile(tgt, [2, 98], axis=1)
@@ -106,6 +109,7 @@ class LinearPercentileMatcher:
         return cls(a.tolist(), (t2 - a * s2).tolist(), name)
 
     def __call__(self, images: np.ndarray, chunk: int = 2048) -> np.ndarray:
+        """Apply a * x + b per band, rounded and clipped to uint16."""
         a = np.asarray(self.a, dtype=np.float32).reshape(1, -1, 1, 1)
         b = np.asarray(self.b, dtype=np.float32).reshape(1, -1, 1, 1)
         out = np.empty(images.shape, dtype=np.uint16)
@@ -115,6 +119,7 @@ class LinearPercentileMatcher:
         return out
 
     def save(self, path: Path) -> None:
+        """Write the matcher as JSON."""
         Path(path).write_text(json.dumps({"type": "linear", **asdict(self)}))
 
 
@@ -142,11 +147,13 @@ class SplitMatcher:
 
     @classmethod
     def fit(cls, source: np.ndarray, target: np.ndarray, name: str = "hist_split") -> "SplitMatcher":
+        """One histogram matcher for land images and one for water images."""
         ls, lt = land_mask(source), land_mask(target)
         return cls(HistogramMatcher.fit(source[ls], target[lt], name="land"),
                    HistogramMatcher.fit(source[~ls], target[~lt], name="water"), name)
 
     def __call__(self, images: np.ndarray, chunk: int = 2048) -> np.ndarray:
+        """Apply the land matcher to land images and the water matcher to water images (uint16)."""
         images = np.asarray(images)
         is_land = land_mask(images)
         out = np.empty(images.shape, dtype=np.uint16)
@@ -157,5 +164,6 @@ class SplitMatcher:
         return out
 
     def save(self, path: Path) -> None:
+        """Write the matcher as JSON."""
         Path(path).write_text(json.dumps({"type": "split", "name": self.name,
                                           "land": asdict(self.land), "water": asdict(self.water)}))

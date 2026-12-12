@@ -38,6 +38,8 @@ KNOWN = {
 
 
 def main() -> None:
+    """Command line: average the members' 8-view probabilities on the Kaggle images and write a new ensemble run
+    folder."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--name", required=True, help="ensemble name, e.g. e15j")
     parser.add_argument("--members", nargs="+", required=True, help="short names or run names")

@@ -25,6 +25,7 @@ def relative(path: Path) -> Path:
 
 @dataclass(frozen=True)
 class EuroSATArchive:
+    """One EuroSAT archive to download: its URL, MD5 checksum and the folder it is extracted to."""
     name: str
     label: str
     url: str

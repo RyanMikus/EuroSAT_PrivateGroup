@@ -73,6 +73,8 @@ def summarise(d: np.ndarray) -> np.ndarray:
 
 
 def image_features(image: np.ndarray) -> np.ndarray:
+    """Persistence-diagram summaries of one image (12, 64, 64) for every filtration and homology dimension, as one
+    vector."""
     ch = channels(image)
     out = []
     for name, direction in FILTRATIONS:
@@ -83,12 +85,14 @@ def image_features(image: np.ndarray) -> np.ndarray:
 
 
 def feature_names() -> list[str]:
+    """Names of the values returned by ``image_features``, in order."""
     return [f"{c}_{d}_H{k}_{s}" for c, d in FILTRATIONS for k in DIMS for s in SUMMARY_NAMES]
 
 
 def topological_features(images: np.ndarray, n_jobs: int = -1, chunk: int = 256) -> np.ndarray:
     """Features of all images (N, 12, 64, 64) -> (N, n_features), computed in parallel."""
     def run(block):
+        """Features of one block of images."""
         return np.stack([image_features(img) for img in block])
     blocks = [np.asarray(images[i:i + chunk]) for i in range(0, len(images), chunk)]
     return np.concatenate(Parallel(n_jobs=n_jobs)(delayed(run)(b) for b in blocks))

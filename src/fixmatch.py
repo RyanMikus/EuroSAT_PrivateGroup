@@ -32,6 +32,7 @@ from src.utils import synchronize
 
 @dataclass
 class FixMatchConfig:
+    """FixMatch settings: confidence threshold, loss weight, unlabelled ratio and the strong augmentation."""
     threshold: float = 0.8      # confidence needed for a Kaggle image to count (label smoothing 0.1
                                 # caps typical confidences near 0.9, so the paper's 0.95 is too strict)
     weight: float = 1.0         # weight of the unlabelled loss

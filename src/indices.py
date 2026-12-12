@@ -36,6 +36,7 @@ EPS = 1.0  # in reflectance x 10,000 units; avoids 0/0 on dark pixels
 
 
 def _pairs(bands: list[str], indices: list[str]) -> list[tuple[int, int]]:
+    """Band index pairs (a, b) of each normalised-difference index; raises if a needed band is not in the input."""
     missing = {b for name in indices for b in INDEX_BANDS[name]} - set(bands)
     if missing:
         raise ValueError(f"indices {indices} need bands {sorted(missing)}, which are not in the input")
@@ -72,6 +73,7 @@ class SpectralIndexLayer(nn.Module):
 
     def __init__(self, bands: list[str], band_mean: list[float], band_std: list[float],
                  index_mean: list[float], index_std: list[float], indices: list[str] = DEFAULT_INDICES):
+        """Store the band and index normalisation statistics and the band pairs of the indices."""
         super().__init__()
         self.bands, self.indices = list(bands), list(indices)
         pairs = _pairs(self.bands, self.indices)
@@ -83,12 +85,14 @@ class SpectralIndexLayer(nn.Module):
         self.register_buffer("index_std", torch.tensor(index_std, dtype=torch.float32).view(1, -1, 1, 1))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Append the standardised indices, computed from the un-normalised bands, to the input channels."""
         raw = x * self.band_std + self.band_mean
         a, b = raw[:, self.a_idx], raw[:, self.b_idx]
         idx = ((a - b) / (a + b).clamp_min(EPS)).clamp(-1, 1)
         return torch.cat([x, (idx - self.index_mean) / self.index_std], dim=1)
 
     def config(self) -> dict:
+        """Settings and statistics, for config.json."""
         return {"type": "spectral_indices", "bands": self.bands, "indices": self.indices,
                 "band_mean": self.band_mean.flatten().tolist(), "band_std": self.band_std.flatten().tolist(),
                 "index_mean": self.index_mean.flatten().tolist(), "index_std": self.index_std.flatten().tolist()}
