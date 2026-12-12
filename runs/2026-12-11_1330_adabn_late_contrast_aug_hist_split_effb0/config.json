@@ -1,0 +1,52 @@
+{
+  "run_name": "2026-12-11_1330_adabn_late_contrast_aug_hist_split_effb0",
+  "description": "hist_split + contrast/brightness augmentation (E04) + AdaBN balanced on the last third of the BatchNorm layers + head only",
+  "notebook": "E25_adabn_layers_calibration",
+  "variant": "E25a",
+  "model": "efficientnet_b0",
+  "bands": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B07",
+    "B08",
+    "B8A",
+    "B09",
+    "B11",
+    "B12"
+  ],
+  "corrections": [
+    "hist_split"
+  ],
+  "split": "split_seed42",
+  "base_run": "runs/2026-10-12_1040_contrast_aug_hist_split_effb0",
+  "method": "adabn_balanced restricted to BatchNorm layer group 'late' (src.adaptation.adapt_batchnorm_layers)",
+  "bn_layer_group": "late: MBConv blocks 12-16 + head (src.adaptation.bn_layer_groups)",
+  "adapted_layers": [
+    "features.6.0.block.0.1",
+    "features.6.0.block.1.1",
+    "features.6.0.block.3.1",
+    "features.6.1.block.0.1",
+    "features.6.1.block.1.1",
+    "features.6.1.block.3.1",
+    "features.6.2.block.0.1",
+    "features.6.2.block.1.1",
+    "features.6.2.block.3.1",
+    "features.6.3.block.0.1",
+    "features.6.3.block.1.1",
+    "features.6.3.block.3.1",
+    "features.7.0.block.0.1",
+    "features.7.0.block.1.1",
+    "features.7.0.block.3.1",
+    "features.8.1"
+  ],
+  "n_bn_layers_adapted": 16,
+  "n_bn_images": 3574,
+  "seed": 4,
+  "batch_order": "seeded, torch.manual_seed(seed) before the AdaBN pass",
+  "weights": "not saved; rebuild from base_run with the notebook (a few seconds)",
+  "n_params": 4022950
+}

@@ -9,6 +9,11 @@ eval mode with running statistics re-estimated on the last pass. No labels are u
 
 An adapted model differs from its base model only in the BatchNorm layers, so a run folder stores just those
 tensors (``bn_state``, about 0.4 MB for EfficientNet-B0) next to ``base_run`` in its config.
+
+Layer-wise AdaBN (E25): ``adapt_batchnorm_layers`` is ``src.training.adapt_batchnorm`` restricted to a set of
+BatchNorm layers; the others keep their saved statistics. ``bn_layer_groups`` splits EfficientNet-B0's BatchNorm
+layers by depth and ``bn_input_shift`` measures, per layer, how far the test images' activations are from the
+saved statistics.
 """
 
 from __future__ import annotations
@@ -89,3 +94,103 @@ def load_bn_state(model: nn.Module, state: dict) -> nn.Module:
     full.update({k: v.to(full[k].device) for k, v in state.items()})
     model.load_state_dict(full)
     return model
+
+
+# ----------------------------------------------------------------------------
+# Layer-wise AdaBN (E25)
+# ----------------------------------------------------------------------------
+
+def bn_named(model: nn.Module) -> list[tuple[str, nn.Module]]:
+    """(name, layer) of every BatchNorm layer of ``model``, in module order."""
+    return [(n, m) for n, m in model.named_modules() if isinstance(m, nn.modules.batchnorm._BatchNorm)]
+
+
+def bn_layer_groups(model: nn.Module) -> dict[str, tuple[str, str]]:
+    """BatchNorm layer name -> (depth group, block) for torchvision's EfficientNet-B0 (49 BatchNorm layers).
+
+    The 16 MBConv blocks are split into thirds (``np.array_split``: 6, 5, 5 blocks). Groups: ``"early"`` = stem +
+    first third, ``"middle"`` = second third, ``"late"`` = last third + head (18 / 15 / 16 BatchNorm layers).
+    """
+    names = [n for n, _ in bn_named(model)]
+    block_of = {}
+    for n in names:
+        p = n.split(".")
+        block_of[n] = "stem" if p[1] == "0" else "head" if p[1] == "8" else f"{p[1]}.{p[2]}"
+    blocks = list(dict.fromkeys(b for b in block_of.values() if b not in ("stem", "head")))
+    assert len(blocks) == 16, f"expected EfficientNet-B0's 16 MBConv blocks, found {len(blocks)}"
+    group_of_block = {"stem": "early", "head": "late"}
+    for g, idx in zip(["early", "middle", "late"], np.array_split(np.arange(16), 3)):
+        for i in idx:
+            group_of_block[blocks[i]] = g
+    return {n: (group_of_block[block_of[n]], block_of[n]) for n in names}
+
+
+@torch.no_grad()
+def adapt_batchnorm_layers(model: nn.Module, images: torch.Tensor, normalizer, layers: set[str],
+                           batch_size: int = 256, seed: int | None = None) -> nn.Module:
+    """``src.training.adapt_batchnorm`` restricted to the BatchNorm layers named in ``layers`` (changes ``model``).
+
+    Only those layers reset their statistics and re-estimate them as an equal-weight average over all batches
+    (``momentum=None``); every other BatchNorm layer stays in eval mode with its saved statistics, so it passes
+    activations exactly as in the unadapted network. With all layers this is ``adapt_batchnorm``. ``seed`` seeds
+    the random batch order (``torch.manual_seed``); ``None`` leaves it to the global random state, as
+    ``adapt_batchnorm`` does. Batch order changes the statistics slightly (float32 sums), so an unseeded AdaBN can
+    differ from a rebuild in a few labels.
+    """
+    from src.training import _forward
+
+    named = dict(bn_named(model))
+    unknown = set(layers) - set(named)
+    if unknown:
+        raise KeyError(f"not BatchNorm layers of the model: {sorted(unknown)[:5]}")
+    model.eval()
+    if not layers:
+        return model
+    for n in layers:
+        named[n].reset_running_stats()
+        named[n].momentum = None
+        named[n].train()
+    if seed is not None:
+        torch.manual_seed(seed)
+    order = torch.randperm(len(images), device=images.device)
+    for start in range(0, len(order), batch_size):
+        idx = order[start:start + batch_size]
+        _forward(model, normalizer(images[idx]), None)
+    model.eval()
+    return model
+
+
+@torch.no_grad()
+def bn_input_shift(model: nn.Module, normalizer, images: torch.Tensor, batch_size: int = 256):
+    """How far ``images`` move each BatchNorm layer's input away from its saved statistics (model in eval mode).
+
+    Per layer, the input's per-channel mean and variance over ``images`` are compared with the saved running
+    statistics: ``mean_shift`` = mean over channels of |mean - saved mean| / saved std, ``std_log_ratio`` = mean over
+    channels of |log(std / saved std)|. Per-batch sums in float32 on the device, accumulated in float64 on the CPU.
+    Returns a DataFrame with one row per layer (``layer``, ``depth`` = position from input to output).
+    """
+    import pandas as pd
+
+    model.eval()
+    acc, hooks = {}, []
+    for n, bn in bn_named(model):
+        def hook(mod, inp, n=n):
+            x = inp[0].float()
+            a = acc.setdefault(n, [0, 0, 0])
+            a[0] += x.sum((0, 2, 3)).cpu().double()
+            a[1] += (x * x).sum((0, 2, 3)).cpu().double()
+            a[2] += x.shape[0] * x.shape[2] * x.shape[3]
+        hooks.append(bn.register_forward_pre_hook(hook))
+    for start in range(0, len(images), batch_size):
+        model(normalizer(images[start:start + batch_size]))
+    for h in hooks:
+        h.remove()
+    rows = []
+    for i, (n, bn) in enumerate(bn_named(model)):
+        s, ss, c = acc[n]
+        mu, var = s / c, ss / c - (s / c) ** 2
+        sd = torch.sqrt(bn.running_var.cpu().double() + bn.eps)
+        rows.append({"layer": n, "depth": i,
+                     "mean_shift": float(((mu - bn.running_mean.cpu().double()).abs() / sd).mean()),
+                     "std_log_ratio": float(torch.log(torch.sqrt(var.clamp_min(0) + bn.eps) / sd).abs().mean())})
+    return pd.DataFrame(rows)

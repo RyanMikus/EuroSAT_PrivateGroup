@@ -8,6 +8,7 @@ scripts and in ``notebooks/data/08_vegetation_shift`` (cell 12); this is the one
 
 ``similarity_weights`` fits logistic regressions that separate EuroSAT training images from Kaggle images on those
 features and turns the predicted probability into an importance weight p/(1-p) for every EuroSAT image (E31).
+``expected_calibration_error`` measures how well a model's confidence matches its accuracy (E25).
 """
 
 from __future__ import annotations
@@ -107,3 +108,22 @@ def similarity_weights(F_eurosat: pd.DataFrame, y_eurosat: np.ndarray, F_kaggle:
         m = y_eurosat == c
         weights[m] = w_clip[m] / w_clip[m].mean()
     return weights, odds, pd.DataFrame(models).set_index("model")
+
+
+def expected_calibration_error(confidence: np.ndarray, correct: np.ndarray, n_bins: int = 15):
+    """Expected calibration error with ``n_bins`` equal-width confidence bins (E25).
+
+    ECE = sum over bins of (share of images in the bin) * |accuracy - mean confidence| in the bin. Returns
+    ``(ece, bins)``; ``bins`` has one row per non-empty bin (``bin``, ``lo``, ``hi``, ``n``, ``acc``, ``conf``),
+    for a reliability diagram.
+    """
+    edges = np.linspace(0, 1, n_bins + 1)
+    b = np.clip(np.digitize(confidence, edges[1:-1]), 0, n_bins - 1)
+    ece, bins = 0.0, []
+    for k in range(n_bins):
+        m = b == k
+        if m.any():
+            ece += m.mean() * abs(correct[m].mean() - confidence[m].mean())
+            bins.append({"bin": k, "lo": edges[k], "hi": edges[k + 1], "n": int(m.sum()),
+                         "acc": float(correct[m].mean()), "conf": float(confidence[m].mean())})
+    return float(ece), pd.DataFrame(bins)
