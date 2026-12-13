@@ -1,6 +1,6 @@
 """Build the hand-in zip from the files tracked in Git, without most of the model weights.
 
-Parts of this code were generated with an LLM (Claude) and reviewed by the team.
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
 
 The repository keeps the weights (``model.pt``, ``bn_state.pt``) of every run submitted to Kaggle, about 545 MB.
 The zip keeps only the weights that ``notebooks/FINAL_10M.ipynb``, ``notebooks/FINAL_1M.ipynb`` and

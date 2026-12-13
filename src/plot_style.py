@@ -1,4 +1,7 @@
-"""Shared matplotlib style so all notebook figures look the same."""
+"""Shared matplotlib style so all notebook figures look the same.
+
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+"""
 
 import matplotlib.pyplot as plt
 

@@ -1,5 +1,7 @@
 """Shared building blocks of the experiment notebooks (notebooks/experiments/).
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 Each experiment notebook only sets its configuration and calls these functions, so the one
 thing an experiment changes is visible at the top of the notebook.
 """

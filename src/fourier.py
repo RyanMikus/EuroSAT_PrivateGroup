@@ -1,5 +1,7 @@
 """Fourier-domain methods against the remaining train/test difference.
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 After ``hist_split``, brightness and colour of training and test images match, but their
 spatial frequency content does not (``05_fourier_analysis``): the 10 m bands differ in the large
 structures (low frequencies, haze), the 20 m bands in medium detail (different upsampling).

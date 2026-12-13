@@ -1,6 +1,6 @@
 """Image content features and Kaggle-similarity weights (E30 remaining errors, E31 similarity weighting).
 
-Parts of this code were generated with an LLM (Claude) and reviewed by the team.
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
 
 ``image_features`` describes each image by a few numbers that do not depend on overall brightness (NDVI mean and
 spread, share of bare pixels, NDMI, NIR texture) plus brightness and per-band means. It was copied in three scratch

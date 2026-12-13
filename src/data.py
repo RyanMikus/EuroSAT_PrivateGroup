@@ -1,5 +1,7 @@
 """Shared constants and loaders for the EuroSAT training data and Kaggle test set.
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 All arrays returned by this module use the Kaggle test-set layout:
 12 bands, channels first (N, 12, 64, 64), uint16, in TEST_BANDS order.
 

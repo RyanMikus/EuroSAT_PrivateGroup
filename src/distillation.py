@@ -1,6 +1,6 @@
 """Knowledge distillation on the unlabelled Kaggle images (E26, E29), after Hinton et al. (2015).
 
-Parts of this code were generated with an LLM (Claude) and reviewed by the team.
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
 
 A student network learns from two sources in every batch:
 

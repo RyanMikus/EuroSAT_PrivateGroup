@@ -1,5 +1,7 @@
 """Spectral indices as extra input channels (E13).
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 The network gets, next to the 12 bands, a few normalised differences that directly answer
 "is this pixel water, vegetation or built-up/bare?":
 

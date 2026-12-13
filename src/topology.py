@@ -1,5 +1,7 @@
 """Topological features of images (persistent homology), for notebooks/data/07_topological_features.
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 Each image is turned into a few single-channel "height maps" (NIR, visible brightness, NDVI, edge
 strength). Every channel is rank-normalised per image, so its values are the pixel's rank in [0, 1].
 Persistent homology of a rank-normalised single band does not change under any increasing

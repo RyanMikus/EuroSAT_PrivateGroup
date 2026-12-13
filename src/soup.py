@@ -1,6 +1,6 @@
 """Model soups: one model whose weights are the average of several trained models (E08, E24).
 
-Parts of this code were generated with an LLM (Claude) and reviewed by the team.
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
 
 A uniform soup (Wortsman et al., 2022) averages the weights of runs that share the architecture and the
 starting point (here: the same ImageNet weights), so it costs no training and keeps the parameter count of

@@ -1,5 +1,7 @@
 """Consistency training on the unlabelled Kaggle images (E21), after FixMatch (Sohn et al., 2020).
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 Every step trains on a labelled batch as usual (EuroSAT + pseudo-labels, the E09a recipe) and adds
 an unlabelled batch of Kaggle images:
 

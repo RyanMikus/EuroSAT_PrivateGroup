@@ -1,5 +1,7 @@
 """Build an ensemble submission from saved runs, without a notebook (same method as E15).
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 Each member predicts the 8 rotated/flipped views of every Kaggle image with its own bands and input
 layer; the probabilities are averaged over views and members. The result is saved like an E15
 ensemble: runs/<date>_ensemble_<name>_<members>/ with config.json, metrics.json, submission.csv.

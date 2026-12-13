@@ -21,6 +21,60 @@ rebuild the model from the checkpoint).
 
 The hand-in zip is built with `python scripts/make_handin_zip.py` (written next to the repository folder); it keeps only the weights that the FINAL notebooks load, and `checkpoints.md` links every left-out weight file on GitHub.
 
+## Where to look, by track
+
+Notebook paths are relative to `notebooks/`; experiment notebooks are in `notebooks/experiments/`, data notebooks in
+`notebooks/data/`.
+
+### ≤ 10M track (E09a)
+
+- `FINAL_10M.ipynb`: final model, chain and checks
+- `submission/track_10M/`: checkpoint, config and predictions
+- `python scripts/predict_final.py --track 10M --out predictions_10M.csv`: inference
+- `E01_baseline`: EfficientNet-B0 baseline, no haze correction
+- `E05_fourier`: three Fourier corrections on E04
+- `E07_shape_input`: shape-focused input and topological features
+- `E08_weight_averaging`: weight averaging: soup, EMA, SWA
+- `E11_two_branch`: EfficientNet-B0 plus MobileNetV3-Small, one network
+- `E12_pseudo_labels_r4`: pseudo-label round 4, E09a teacher
+- `E13_spectral_indices`: five spectral indices as channels
+- `E14_no_atmospheric_bands`: without atmospheric bands B01, B09
+- `E15_ensemble`: probability averages, all over 10M
+- `E16_pseudo_labels_ensemble`: pseudo-label round 5, ensemble teacher
+- `E17_l2a_training`: training on Level-2A EuroSAT patches
+- `E17b_l2a_summer`: Level-2A training images from midsummer
+- `E18_all_image_sets`: one model, three image sets
+- `E19_prior_adjustment`: class-prior adjustment of E15d ensemble
+- `E20_bigger_network`: EfficientNet-B2 on upscaled 128×128 images
+- `E21_fixmatch`: FixMatch consistency training on Kaggle
+- `E22_ssl4eo_resnet`: ResNet-18 pretrained on Sentinel-2 (SSL4EO)
+- `E23_tent`: TENT test-time adaptation of E09a
+- `E24_model_soup`: weight soups of E09a family
+- `E27_final_averages`: averages of the final models
+- `E31_similarity_weighting`: similarity weighting of EuroSAT images
+
+### ≤ 1M track (E26b)
+
+- `FINAL_1M.ipynb`: final model, chain and checks
+- `submission/track_1M/`: checkpoint, config and predictions
+- `python scripts/predict_final.py --track 1M --out predictions_1M.csv`: inference
+- `E10_small_track`: MobileNetV3-Small trained on round-3 pseudo-labels
+- `E26_distillation`: E09a distilled into MobileNetV3-Small (E26b)
+- `E29_distillation_variants`: distillation with other teachers, students
+
+### Shared by both tracks
+
+- `data/03_split`: train, validation, internal test split
+- `data/04_haze_correction`: haze correction by histogram matching
+- `data/06_kaggle_confidence`: uncertain Kaggle images, pseudo-label selection
+- `E02_hist_split`: baseline trained on hist_split images
+- `E03_adabn`: AdaBN: BatchNorm statistics from Kaggle
+- `E04_contrast_aug`: contrast and brightness augmentation recipe
+- `E06_pseudo_labelling`: pseudo-label rounds 1 and 2
+- `E09_pseudo_labels_r3`: round 3: E09a, E26b's teacher
+- `E25_adabn_layers_calibration`: layer-wise AdaBN and model calibration
+- `data/01`, `02`, `05`, `07`–`10`: data analysis (exploration, quality, Fourier, topology, water and vegetation, label convention, remaining errors)
+
 ## Method
 
 The EuroSAT training images (Level-1C, with haze) are matched to the Kaggle test images (Level-2A) by histogram
@@ -166,8 +220,8 @@ All runs submitted to Kaggle (E01–E31), generated from `runs/*/config.json` an
 
 ## Use of an LLM
 
-> **DRAFT, for the team to confirm:** Parts of the code and documentation were generated with an LLM (Claude) and
-> reviewed by the team. The files concerned say so in their header.
+Parts of the code and documentation were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+Every code file and notebook says so in its header.
 
 ## Data licence and attribution
 
@@ -212,6 +266,8 @@ EuroSAT but far less on Kaggle. Most of the work in this repository is about clo
 | submit to Kaggle | [Submitting to Kaggle](#submitting-to-kaggle) below |
 
 ## Results so far
+
+This table ends at E12; the full table of all submitted runs (E01–E31) is in the [Results](#results) section at the top.
 
 | Notebook | Change | Internal test | Kaggle public |
 |---|---|---|---|

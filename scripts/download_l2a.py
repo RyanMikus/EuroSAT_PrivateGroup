@@ -1,5 +1,7 @@
 """Download Sentinel-2 Level-2A versions of the EuroSAT training patches (E17).
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 EuroSAT is Level-1C (top of atmosphere, with haze); the Kaggle test set is Level-2A (atmospherically
 corrected). Every EuroSAT GeoTIFF is georeferenced, so the same 640 m x 640 m square can be cut from
 a Level-2A scene. This script does that with the free Microsoft Planetary Computer catalogue:

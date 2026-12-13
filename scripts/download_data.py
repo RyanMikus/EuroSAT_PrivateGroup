@@ -1,4 +1,7 @@
-"""Download all datasets required for the EuroSAT Kaggle project."""
+"""Download all datasets required for the EuroSAT Kaggle project.
+
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+"""
 
 from __future__ import annotations
 

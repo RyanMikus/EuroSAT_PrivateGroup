@@ -1,4 +1,7 @@
-"""Device selection, seeding and small helpers shared by all notebooks."""
+"""Device selection, seeding and small helpers shared by all notebooks.
+
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+"""
 
 from __future__ import annotations
 

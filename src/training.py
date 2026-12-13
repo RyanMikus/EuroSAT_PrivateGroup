@@ -1,5 +1,7 @@
 """Training, evaluation, prediction and saving runs.
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 Images are kept on the GPU as int16 for the whole run (values never exceed 32,767),
 and augmentation runs on the GPU too. This keeps the GPU busy without DataLoader
 worker processes.

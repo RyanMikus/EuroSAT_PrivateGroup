@@ -1,4 +1,7 @@
-"""Download and extract the official EuroSAT datasets from Zenodo."""
+"""Download and extract the official EuroSAT datasets from Zenodo.
+
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+"""
 
 from __future__ import annotations
 

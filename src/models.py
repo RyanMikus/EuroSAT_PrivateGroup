@@ -1,5 +1,7 @@
 """Model builders for the challenge.
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 Track limits: medium <= 10M parameters, small <= 1M parameters.
 """
 
@@ -165,8 +167,8 @@ def build_mobilenet_v3_small(bands: list[str], num_classes: int = 10, pretrained
 
 
 # SSL4EO-S12 (Wang et al., 2022): ResNet-18 pretrained with MoCo on 13-band Sentinel-2 L1C images, as published by
-# TorchGeo (ResNet18_Weights.SENTINEL2_ALL_MOCO). Parts of this code were generated with an LLM (Claude) and
-# reviewed by the team.
+# TorchGeo (ResNet18_Weights.SENTINEL2_ALL_MOCO). Parts of this code were generated with an LLM (Claude, ChatGPT
+# or Codex) and reviewed by the team.
 SSL4EO_HF_REPO = "torchgeo/resnet18_sentinel2_all_moco"
 SSL4EO_HF_FILE = "resnet18_sentinel2_all_moco-59bfdff9.pth"
 SSL4EO_HF_REVISION = "5b8cddc9a14f3844350b7f40b85bcd32aed75918"   # the commit TorchGeo pins

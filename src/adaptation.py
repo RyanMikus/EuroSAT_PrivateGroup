@@ -1,6 +1,6 @@
 """Test-time adaptation on the unlabelled Kaggle images beyond AdaBN (E23: TENT).
 
-Parts of this code were generated with an LLM (Claude) and reviewed by the team.
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
 
 TENT (Wang et al., ICLR 2021) adapts a trained model to the test images by minimising the entropy of its
 predictions. Only the BatchNorm scale and shift (gamma, beta) are trained; all other weights stay frozen.

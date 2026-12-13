@@ -1,6 +1,6 @@
 """Predict the Kaggle test set with one of the two final models (no training, no AdaBN).
 
-Parts of this code were generated with an LLM (Claude) and reviewed by the team.
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
 
     python scripts/predict_final.py --track 10M --out predictions_10M.csv
     python scripts/predict_final.py --track 1M --test-dir data/kaggle/testset/testset --out predictions_1M.csv

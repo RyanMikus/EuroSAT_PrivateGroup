@@ -1,5 +1,7 @@
 """Band-wise corrections that make EuroSAT (Level-1C) look like the Kaggle test set (Level-2A).
 
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
+
 All matchers work on (N, 12, H, W) arrays in TEST_BANDS order and map training values to
 test-like values, band by band. Fit them on the *training split* and the unlabelled Kaggle
 test images, then apply them to every EuroSAT image (train, val, internal test).

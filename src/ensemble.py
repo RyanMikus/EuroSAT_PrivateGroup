@@ -1,6 +1,6 @@
 """Prediction ensembles: equal-weight averages of several saved models' probabilities (E15, E16, E27, E29).
 
-Parts of this code were generated with an LLM (Claude) and reviewed by the team.
+Parts of this code were generated with an LLM (Claude, ChatGPT or Codex) and reviewed by the team.
 
 The rule is the one of the E15 notebook (cell 7) and ``scripts/make_ensemble.py``: every member predicts the
 8 views (4 rotations x horizontal flip) of every image with its own bands, input layer and normaliser
